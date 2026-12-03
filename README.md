@@ -58,23 +58,26 @@ The output shows every device found by `ioreg`, its transport type, battery leve
 === Magic Warnings battery check started ===
 Loading timestamps from: ~/Library/Preferences/io.alberti42.magic-warnings.plist
 Running: /usr/sbin/ioreg -c AppleDeviceManagementHIDEventService -r -l
-Device #3: Product = "Magic Keyboard with Numeric Keypad"
+Device #3: Product = ""
 Device #3: SerialNumber = "F0T75030029HVQWA8"
 Device #3: Transport = "USB"
 Device #3: BatteryPercent = 100%
   → skipped (Transport = "USB", not Bluetooth)
-Device #4: Product = "Magic Mouse"
-Device #4: SerialNumber = "20:91:DF:4F:C2:3A"
-Device #4: Transport = "Bluetooth"
-Device #4: BatteryPercent = 18%
-  → below threshold (20%), sending notification
-Device #5: Product = "Magic Trackpad"
-Device #5: SerialNumber = "8C:85:90:F3:68:BA"
+Device #5: Product = ""
+Device #5: BatteryPercent = 18%
 Device #5: Transport = "Bluetooth"
-Device #5: BatteryPercent = 38%
+Device #5: SerialNumber = "20:91:DF:4F:C2:3A"
+  → below threshold (20%), sending notification
+  Sending notification: "Mouse battery low" — "Battery status: 18%"
+Device #7: Product = ""
+Device #7: SerialNumber = "8C:85:90:F3:68:BA"
+Device #7: Transport = "Bluetooth"
+Device #7: BatteryPercent = 38%
   → OK (above threshold 20%)
 === Check complete ===
 ```
+
+Recent macOS versions report an empty `Product`; the notification then uses the device type instead (for example, "Mouse battery low"), or "Bluetooth device" when macOS reports no type either. Properties can appear in any order, and the verdict line comes after all of a device's properties.
 
 **Common causes of missing notifications:**
 
