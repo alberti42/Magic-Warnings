@@ -72,65 +72,79 @@ func runBatteryCheck() {
 
     var transport    = ""
     var product      = ""
+    var category     = ""
     var serialNumber = ""
+    var percent: Int?
     var deviceCount  = 0
+
+    // ioreg property order differs between devices, so decide only after
+    // the whole device block has been read.
+    func evaluateDevice() {
+        guard let percent = percent else { return }
+
+        // Only act on Bluetooth devices; USB means the device is charging.
+        guard transport == "Bluetooth" else {
+            log("  → skipped (Transport = \"\(transport)\", not Bluetooth)")
+            return
+        }
+        guard !serialNumber.isEmpty else {
+            log("  → skipped (no SerialNumber)")
+            return
+        }
+
+        if percent <= kThreshold {
+            if let lastSent = timestamps[serialNumber] {
+                let hours = Date().timeIntervalSince(lastSent) / 3600
+                log("  → below threshold (\(kThreshold)%), but notification suppressed (last sent \(String(format: "%.1f", hours))h ago, suppression window \(kSuppressionHours)h)")
+            } else {
+                log("  → below threshold (\(kThreshold)%), sending notification")
+                // Newer macOS reports an empty Product; fall back to e.g. "Mouse".
+                let name = product.isEmpty ? category : product
+                sendNotification(title: "\(name) battery low",
+                                 body:  "Battery status: \(percent)%")
+                timestamps[serialNumber] = Date()
+            }
+        } else {
+            log("  → OK (above threshold \(kThreshold)%)")
+        }
+    }
 
     for line in output.components(separatedBy: "\n") {
 
-        // New device block — reset state.
+        // New device block — evaluate the previous one, then reset state.
         if line.contains("+-o") {
+            evaluateDevice()
             transport    = ""
             product      = ""
+            category     = ""
             serialNumber = ""
+            percent      = nil
             deviceCount += 1
             continue
         }
 
-        // Collect all four fields unconditionally — ioreg lists properties
-        // alphabetically, so BatteryPercent/Product/SerialNumber appear
-        // before Transport and must be captured before the Bluetooth check.
         if line.contains("\"Transport\"") {
             transport = extractValue(from: line)
             log("Device #\(deviceCount): Transport = \"\(transport)\"")
         } else if line.contains("\"Product\"") {
             product = extractValue(from: line)
             log("Device #\(deviceCount): Product = \"\(product)\"")
+        } else if line.contains("\"Accessory Category\"") {
+            category = extractValue(from: line)
         } else if line.contains("\"SerialNumber\"") {
             serialNumber = extractValue(from: line)
             log("Device #\(deviceCount): SerialNumber = \"\(serialNumber)\"")
         } else if line.contains("\"BatteryPercent\"") {
             let raw = extractValue(from: line)
-            guard let percent = Int(raw.filter(\.isNumber)) else {
-                log("Device #\(deviceCount): BatteryPercent: could not parse value \"\(raw)\"")
-                continue
-            }
-            log("Device #\(deviceCount): BatteryPercent = \(percent)%")
-
-            // Only act on Bluetooth devices; USB means the device is charging.
-            guard transport == "Bluetooth" else {
-                log("  → skipped (Transport = \"\(transport)\", not Bluetooth)")
-                continue
-            }
-            guard !serialNumber.isEmpty else {
-                log("  → skipped (no SerialNumber)")
-                continue
-            }
-
-            if percent <= kThreshold {
-                if let lastSent = timestamps[serialNumber] {
-                    let hours = Date().timeIntervalSince(lastSent) / 3600
-                    log("  → below threshold (\(kThreshold)%), but notification suppressed (last sent \(String(format: "%.1f", hours))h ago, suppression window \(kSuppressionHours)h)")
-                } else {
-                    log("  → below threshold (\(kThreshold)%), sending notification")
-                    sendNotification(title: "\(product) battery low",
-                                     body:  "Battery status: \(percent)%")
-                    timestamps[serialNumber] = Date()
-                }
+            percent = Int(raw.filter(\.isNumber))
+            if let percent = percent {
+                log("Device #\(deviceCount): BatteryPercent = \(percent)%")
             } else {
-                log("  → OK (above threshold \(kThreshold)%)")
+                log("Device #\(deviceCount): BatteryPercent: could not parse value \"\(raw)\"")
             }
         }
     }
+    evaluateDevice()
 
     log("=== Check complete ===")
     saveTimestamps(timestamps)
