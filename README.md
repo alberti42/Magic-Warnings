@@ -77,7 +77,7 @@ Device #7: BatteryPercent = 38%
 === Check complete ===
 ```
 
-Recent macOS versions report an empty `Product`; the notification then uses the device type instead (for example, "Mouse battery low"). Properties can appear in any order, and the verdict line comes after all of a device's properties.
+Recent macOS versions report an empty `Product`; the notification then uses the device type instead (for example, "Mouse battery low"), or "Bluetooth device" when macOS reports no type either. Properties can appear in any order, and the verdict line comes after all of a device's properties.
 
 **Common causes of missing notifications:**
 

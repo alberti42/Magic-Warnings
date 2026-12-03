@@ -98,8 +98,9 @@ func runBatteryCheck() {
                 log("  → below threshold (\(kThreshold)%), but notification suppressed (last sent \(String(format: "%.1f", hours))h ago, suppression window \(kSuppressionHours)h)")
             } else {
                 log("  → below threshold (\(kThreshold)%), sending notification")
-                // Newer macOS reports an empty Product; fall back to e.g. "Mouse".
-                let name = product.isEmpty ? category : product
+                // Newer macOS reports an empty Product, and some devices (e.g. Magic Keyboard)
+                // have no Accessory Category either.
+                let name = [product, category].first { !$0.isEmpty } ?? "Bluetooth device"
                 sendNotification(title: "\(name) battery low",
                                  body:  "Battery status: \(percent)%")
                 timestamps[serialNumber] = Date()
