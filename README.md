@@ -32,6 +32,8 @@
 
    <img src="./Graphics/focus_configuration.jpg" width=512 alt="Focus mode configuration"/>
 
+With [Homebrew](https://brew.sh), `brew install --cask alberti42/tap/magic-warnings` does step 1, and `brew upgrade` installs new versions.
+
 ---
 
 ## Uninstallation
@@ -39,6 +41,8 @@
 To remove the background agent before deleting the app, hold **Option (⌥)** and launch `Magic Warnings.app`. A dialog will appear with the option to uninstall the launcher.
 
 After uninstalling the launcher you can move `Magic Warnings.app` to the Trash as usual.
+
+If you installed it with Homebrew, `brew uninstall --cask magic-warnings` removes the background agent and the app.
 
 ---
 
